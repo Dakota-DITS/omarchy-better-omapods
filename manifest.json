@@ -20,7 +20,8 @@
     "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
-      "hideWhenDisconnected": true
+      "hideWhenDisconnected": true,
+      "hoverCard": true
     },
     "schema": [
       {
@@ -28,6 +29,13 @@
         "type": "boolean",
         "label": "Hide the icon when no headphones are connected",
         "defaultValue": true
+      },
+      {
+        "key": "hoverCard",
+        "type": "boolean",
+        "label": "Show battery on hover",
+        "defaultValue": true,
+        "description": "Resting the pointer on the icon shows left, right, and case battery. Click still opens the full panel."
       },
       {
         "key": "icon",

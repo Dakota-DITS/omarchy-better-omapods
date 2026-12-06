@@ -119,6 +119,7 @@ Panel {
 
   onOpenedChanged: {
     if (opened) {
+      dismissHover()
       cursorActive = false
       cursorIndex = 0
       findConfirmOpen = false
@@ -153,9 +154,112 @@ Panel {
         }
       }
     }
+    tooltipText: ""
+    onTooltipHoveredChanged: {
+      if (tooltipHovered) {
+        root.hoverArmed = true
+        hoverClose.stop()
+        if (!root.opened) hoverDelay.restart()
+      } else {
+        hoverDelay.stop()
+        hoverClose.restart()
+      }
+    }
     onPressed: function (buttonCode) {
       if (buttonCode === Qt.RightButton) device.cycleNoiseMode()
-      else root.toggle()
+      else {
+        root.dismissHover()
+        root.toggle()
+      }
+    }
+  }
+
+  // Hovering the icon shows a battery card; clicking still opens the full
+  // keyboard panel. KeyboardPanel has no hover mode (it is a full-screen
+  // surface), so the card is a separate hover-mode PopupCard.
+  readonly property bool hoverCardEnabled: setting("hoverCard", true) === true
+  property bool hoverArmed: true
+  function dismissHover() {
+    hoverArmed = false
+    hoverDelay.stop()
+    hoverClose.stop()
+    hoverCard.open = false
+  }
+  QtObject {
+    id: hoverOwner
+    function close() { root.dismissHover() }
+  }
+  Timer {
+    id: hoverDelay
+    interval: 250
+    onTriggered: {
+      if (root.hoverCardEnabled && button.tooltipHovered && root.hoverArmed && !root.opened && root.bar
+          && (!root.bar.activePopout || root.bar.activePopout === hoverOwner)) {
+        device.refresh()
+        hoverCard.open = true
+      }
+    }
+  }
+  Timer {
+    id: hoverClose
+    interval: 180
+    onTriggered: if (!button.tooltipHovered && !hoverCard.containsMouse) hoverCard.open = false
+  }
+  PopupCard {
+    id: hoverCard
+    anchorItem: button
+    bar: root.bar
+    owner: hoverOwner
+    triggerMode: "hover"
+    contentWidth: fittedContentWidth(Style.space(320))
+    contentHeight: fittedContentHeight(hoverColumn.implicitHeight)
+    onContainsMouseChanged: {
+      if (containsMouse) hoverClose.stop()
+      else hoverClose.restart()
+    }
+
+    Column {
+      id: hoverColumn
+      width: parent.width
+      spacing: Style.space(10)
+
+      PanelHero {
+        width: parent.width
+        title: device.modelName !== "" ? device.modelName
+          : (device.deviceName !== "" ? device.deviceName : "Earbuds")
+        meta: device.hasDevice ? Model.noiseModeName(device.noiseMode) : "Not connected"
+        foreground: root.foreground
+        fontFamily: root.fontFamily
+        iconOpacity: device.hasDevice ? 1.0 : 0.5
+        iconComponent: Component {
+          BudIcon {
+            iconSize: Style.font.displayLarge
+            color: device.hasDevice ? root.foreground : root.dim
+            variant: root.iconVariant
+          }
+        }
+      }
+
+      Column {
+        visible: device.hasBattery
+        width: parent.width
+        spacing: Style.space(6)
+
+        PodRow {
+          visible: device.isHeadset
+          width: parent.width
+          label: "Headphones"
+          pod: ({ level: device.headsetBattery.level, charging: device.headsetBattery.charging, inEar: false, inCase: false })
+        }
+        PodRow { visible: !device.isHeadset; width: parent.width; label: "Left"; pod: device.leftPod }
+        PodRow { visible: !device.isHeadset; width: parent.width; label: "Right"; pod: device.rightPod }
+        PodRow {
+          visible: !device.isHeadset && device.caseBattery.level !== Model.LEVEL_UNKNOWN
+          width: parent.width
+          label: "Case"
+          pod: ({ level: device.caseBattery.level, charging: device.caseBattery.charging, inEar: false, inCase: false })
+        }
+      }
     }
   }
 

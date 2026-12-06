@@ -282,7 +282,7 @@ def pick_device(models, devices):
 
 
 def looks_apple(name):
-    return bool(re.search(r"airpods|\bbeats\b", str(name or ""), re.I))
+    return bool(re.search(r"airpods|beats\b", str(name or ""), re.I))
 
 
 def looks_headset(name):
@@ -354,13 +354,15 @@ def pick_target(models, devices):
     apple = librepods_live()
     ranked = []
     for device in connected:
-        sc = soundcore_for(device, models)
         extra = {}
+        # Apple-chip devices first: a loose Soundcore alias match ("Pro") must not claim them.
+        librepods_owns = bool(apple) and str(apple.get("device_name") or "") == str(device["name"] or "")
+        sc = None if (librepods_owns or looks_apple(device["name"])) else soundcore_for(device, models)
         if sc:
             backend = "openscq30"
             kind = 300
             extra = {"id": sc["id"], "name": sc["name"]}
-        elif looks_apple(device["name"]):
+        elif librepods_owns or looks_apple(device["name"]):
             backend = "librepods"
             kind = 200
         elif has_audio_sink(device["mac"]) or bluez_battery(device["mac"]) >= 0:
@@ -1095,7 +1097,8 @@ def main():
         if now - models_at > 60:
             models = load_models()
             models_at = now
-        target = pick_target(models, bluetooth_devices()) if models else None
+        # Apple and plain-BlueZ devices need no OpenSCQ30 model list.
+        target = pick_target(models, bluetooth_devices())
         if not target:
             payload = disconnected_status()
             in_case = {"left": False, "right": False}

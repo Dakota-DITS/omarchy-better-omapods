@@ -42,7 +42,9 @@ device; the widget setting can lock it to either.
 
 Volume, connect, and forget stay in the stock Audio and Bluetooth panels.
 
-Left click opens the panel. Right click cycles the listening mode.
+Hovering the icon shows a battery card (left, right, case, and the listening
+mode); turn it off with the **Show battery on hover** widget setting. Left
+click opens the panel. Right click cycles the listening mode.
 
 ## Keyboard
 

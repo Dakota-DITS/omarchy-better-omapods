@@ -89,6 +89,8 @@ class MatchTests(unittest.TestCase):
     def test_apple_and_headset_names(self):
         self.assertTrue(bridge.looks_apple("Alex's AirPods Pro"))
         self.assertTrue(bridge.looks_apple("Beats Studio Buds"))
+        self.assertTrue(bridge.looks_apple("Powerbeats Pro"))
+        self.assertFalse(bridge.looks_apple("Heartbeatsensor"))
         self.assertFalse(bridge.looks_apple("soundcore P40i"))
         self.assertTrue(bridge.looks_headset("WH-1000XM5"))
         self.assertTrue(bridge.looks_headset("Bose QC Ultra"))
